@@ -4,7 +4,7 @@
 
 {
     "name": "Authentication OpenID Connect",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.0.1",
     "license": "AGPL-3",
     "author": (
         "ICTSTUDIO, André Schenkels, ACSONE SA/NV, Odoo Community Association (OCA)"

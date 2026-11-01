@@ -3,11 +3,12 @@
 # License: AGPL-3.0 or later (http://www.gnu.org/licenses/agpl)
 
 import logging
-import secrets
 
 import requests
 
-from odoo import api, fields, models
+from odoo import api, fields, models, tools
+
+from .. import pkce
 
 try:
     from jose import jwt
@@ -39,7 +40,8 @@ class AuthOauthProvider(models.Model):
         help="Used in OpenID Connect authorization code flow for confidential clients.",
     )
     code_verifier = fields.Char(
-        default=lambda self: secrets.token_urlsafe(32), help="Used for PKCE."
+        compute="_compute_code_verifier",
+        help="Used for PKCE, one value per authorization request.",
     )
     validation_endpoint = fields.Char(required=False)
     token_endpoint = fields.Char(
@@ -47,6 +49,15 @@ class AuthOauthProvider(models.Model):
     )
     jwks_uri = fields.Char(string="JWKS URL", help="Required for OpenID Connect.")
     end_session_endpoint = fields.Char(string="End Session URL")
+
+    @api.ormcache("self.jwks_uri", "kid")
+    @api.depends()
+    def _compute_code_verifier(self):
+        # Never False: the controller calls .encode("ascii") on this value,
+        # and a boolean there would break the login page with an
+        # AttributeError instead of failing the token exchange cleanly.
+        for record in self:
+            record.code_verifier = pkce.current_verifier(record.id) or ""
 
     @api.ormcache("self.jwks_uri", "kid")
     def _get_keys(self, kid):
@@ -95,7 +106,7 @@ class AuthOauthProvider(models.Model):
                 values = jwt.decode(
                     id_token,
                     key,
-                    algorithms=["RS256", "ES256", "ES384"],
+                    algorithms=["RS256"],
                     audience=self.client_id,
                     access_token=access_token,
                 )
