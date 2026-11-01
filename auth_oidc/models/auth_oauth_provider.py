@@ -50,7 +50,6 @@ class AuthOauthProvider(models.Model):
     jwks_uri = fields.Char(string="JWKS URL", help="Required for OpenID Connect.")
     end_session_endpoint = fields.Char(string="End Session URL")
 
-    @api.ormcache("self.jwks_uri", "kid")
     @api.depends()
     def _compute_code_verifier(self):
         # Never False: the controller calls .encode("ascii") on this value,
